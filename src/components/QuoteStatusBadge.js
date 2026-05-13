@@ -1,0 +1,1 @@
+// Badge for quote status

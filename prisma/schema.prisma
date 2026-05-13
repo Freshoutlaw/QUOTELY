@@ -1,0 +1,60 @@
+// Prisma schema goes here
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // or "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String    @id @default(cuid())
+  email                  String    @unique
+  name                   String?
+  passwordHash           String?
+  resetPasswordTokenHash String?
+  resetPasswordExpiresAt DateTime?
+  subscriptionStatus     String    @default("trial") // trial, active, canceled
+  paystackCustomerCode   String?   // from Paystack
+  paystackSubscriptionCode String?
+  trialEndsAt            DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  clients                Client[]
+  quotes                 Quote[]
+
+  @@index([resetPasswordTokenHash])
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quotes    Quote[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, email])
+}
+
+model Quote {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId       String
+  client         Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  items          Json     // store array of { description, quantity, price }
+  total          Float
+  status         String   @default("draft") // draft, sent, viewed, accepted, rejected
+  viewedAt       DateTime?
+  acceptedAt     DateTime?
+  rejectedAt     DateTime?
+  reminderSentAt DateTime?
+  sentAt         DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
